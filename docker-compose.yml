@@ -28,6 +28,8 @@ services:
     ports:
       - "8080:8090"
     environment:
+      # 容器默认 UTC，不设置的话创建时间、日志时间会慢 8 小时
+      TZ: Asia/Shanghai
       SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/yiling?useUnicode=true&characterEncoding=utf8&useSSL=false&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true
       SPRING_DATASOURCE_USERNAME: yiling
       SPRING_DATASOURCE_PASSWORD: yiling123
