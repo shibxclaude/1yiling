@@ -35,20 +35,48 @@ jobs:
       - uses: actions/checkout@v4
       - uses: jurplel/install-qt-action@v4
         with: { version: 5.15.2, arch: win64_msvc2019_64 }
-      - name: 准备 FFmpeg、OpenSSL 和 Inno Setup
+      - uses: actions/cache@v4
+        id: ssl
+        with: { path: 'C:\openssl', key: openssl-1.1.1w-win64-1 }
+      - name: 编译 OpenSSL 1.1.1w（Qt 5.15 只支持 1.1）
+        if: steps.ssl.outputs.cache-hit != 'true'
         shell: pwsh
         run: |
-          $ErrorActionPreference = 'Stop'
-          Invoke-WebRequest https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-n7.1-latest-win64-lgpl-shared-7.1.zip -OutFile ffmpeg.zip
-          Expand-Archive ffmpeg.zip C:\ff
+          $ErrorActionPreference = 'Stop'; $PSNativeCommandUseErrorActionPreference = $true
+          choco install nasm -y --no-progress
+          Invoke-WebRequest https://github.com/openssl/openssl/releases/download/OpenSSL_1_1_1w/openssl-1.1.1w.tar.gz -OutFile C:\openssl.tar.gz
+          if ((Get-FileHash C:\openssl.tar.gz).Hash -ne 'cf3098950cb4d853ad95c0841f1f9c6d3dc102dccfcacd521d93925208b76ac8') { throw 'OpenSSL 校验值不符' }
+          & "$env:SystemRoot\System32\tar.exe" -xf C:\openssl.tar.gz -C C:\
+          $vs = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -property installationPath
+          Set-Content C:\ssl.cmd @"
+          call "$vs\VC\Auxiliary\Build\vcvars64.bat" || exit /b 1
+          set PATH=C:\Strawberry\perl\bin;%ProgramFiles%\NASM;%PATH%
+          cd /d C:\openssl-1.1.1w
+          perl Configure VC-WIN64A shared no-tests || exit /b 1
+          nmake /nologo build_libs || exit /b 1
+          "@
+          cmd /c C:\ssl.cmd > C:\ssl.log 2>&1 || $(Get-Content C:\ssl.log -Tail 40; throw 'OpenSSL 编译失败')
+          New-Item C:\openssl -ItemType Directory | Out-Null
+          Copy-Item C:\openssl-1.1.1w\libssl-1_1-x64.dll, C:\openssl-1.1.1w\libcrypto-1_1-x64.dll C:\openssl
+      - name: 准备 FFmpeg 和 Inno Setup
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'; $PSNativeCommandUseErrorActionPreference = $true
+          Invoke-WebRequest https://github.com/FFmpeg-Builds/FFmpeg-Builds/releases/download/autobuild-2026-07-31-14-10/ffmpeg-n7.1.5-12-g1fdbca85aa-win64-lgpl-shared-7.1.zip -OutFile C:\ffmpeg.zip
+          if ((Get-FileHash C:\ffmpeg.zip).Hash -ne '0f376f96fb38554ccefb1b2ae9c7c6a7b351f0e60a372b38262c320e8392c5d0') { throw 'FFmpeg 校验值不符' }
+          Expand-Archive C:\ffmpeg.zip C:\ff
           Move-Item (Get-ChildItem C:\ff)[0].FullName C:\ffmpeg
-          pip install aqtinstall
-          python -m aqt install-tool windows desktop tools_openssl_x64 -O C:\qttools
-          choco install innosetup -y --no-progress
+          choco upgrade innosetup -y --no-progress
       - shell: pwsh
-        run: packaging/windows/build.ps1 -Qt $env:QT_ROOT_DIR -FFmpeg C:\ffmpeg -OpenSsl C:\qttools\Tools\OpenSSL\Win_x64\bin
+        run: packaging/windows/build.ps1 -Qt $env:QT_ROOT_DIR -FFmpeg C:\ffmpeg -OpenSsl C:\openssl
       - uses: actions/upload-artifact@v4
         with: { name: windows, path: gb28181-player/dist/*.exe, if-no-files-found: error }
+      - name: 安装后启动一次
+        shell: pwsh
+        run: packaging/windows/smoke.ps1
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: windows-smoke, path: gb28181-player/smoke, if-no-files-found: ignore }
 
   android:
     if: inputs.platform == 'all' || inputs.platform == 'android'

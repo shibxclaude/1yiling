@@ -15,5 +15,10 @@ New-Item $stage -ItemType Directory | Out-Null
 Copy-Item "$build\Release\gbplayer.exe" $stage
 foreach ($n in 'avformat', 'avcodec', 'avutil', 'swscale', 'swresample') { Copy-Item "$FFmpeg\bin\$n-*.dll" $stage }
 Copy-Item "$OpenSsl\libssl-1_1-x64.dll", "$OpenSsl\libcrypto-1_1-x64.dll" $stage
-Run "$Qt\bin\windeployqt.exe" --release --qmldir "$src\src\ui\qml" --compiler-runtime "$stage\gbplayer.exe"
+Run "$Qt\bin\windeployqt.exe" --release --qmldir "$src\src\ui\qml" --no-compiler-runtime "$stage\gbplayer.exe"
+# VC 运行库直接放在程序目录，用户不需要另外安装
+$vs = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -property installationPath
+$crt = Get-ChildItem "$vs\VC\Redist\MSVC\*\x64\Microsoft.VC14*.CRT" -Directory | Sort-Object FullName | Select-Object -Last 1
+if (-not $crt) { throw '找不到 VC 运行库' }
+Copy-Item "$($crt.FullName)\*.dll" $stage
 Run "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" "/DAppVersion=$version" "/DStage=$stage" "$PSScriptRoot\installer.iss"
