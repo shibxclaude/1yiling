@@ -26,7 +26,7 @@ public class SecurityConfig {
             .exceptionHandling(ex -> ex.authenticationEntryPoint(
                     (request, response, authException) -> response.sendError(HttpServletResponse.SC_UNAUTHORIZED)))
             .authorizeHttpRequests(auth -> auth
-                    .requestMatchers("/login", "/health", "/swagger-ui/**", "/v3/api-docs/**", "/uploads/**").permitAll()
+                    .requestMatchers("/login", "/health", "/site/**", "/swagger-ui/**", "/v3/api-docs/**", "/uploads/**").permitAll()
                     .anyRequest().authenticated())
             .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);
         return http.build();

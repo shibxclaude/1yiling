@@ -47,7 +47,7 @@ class AuthControllerIT {
         mockMvc.perform(get("/getRouters").header("Authorization", "Bearer " + token))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data[0].name").value("系统管理"))
-                .andExpect(jsonPath("$.data[0].children.length()").value(9));
+                .andExpect(jsonPath("$.data[0].children.length()").value(10));
     }
 
     @Test
