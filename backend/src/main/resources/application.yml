@@ -29,3 +29,6 @@ yiling:
   jwt:
     secret: "yiling-manager-jwt-secret-key-please-change-in-production-2026"
     expire-seconds: 43200
+  notify:
+    # 企业微信群机器人的 Webhook 地址，留空则不发送。地址带密钥，只用环境变量设置，不要写进仓库
+    wecom-webhook: ${WECOM_WEBHOOK_URL:}
