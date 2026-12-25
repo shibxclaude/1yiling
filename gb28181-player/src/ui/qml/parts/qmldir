@@ -1,0 +1,18 @@
+singleton Theme 1.0 Theme.qml
+GButton 1.0 GButton.qml
+GSegment 1.0 GSegment.qml
+GField 1.0 GField.qml
+GCheck 1.0 GCheck.qml
+GSlider 1.0 GSlider.qml
+VideoTile 1.0 VideoTile.qml
+DeviceTree 1.0 DeviceTree.qml
+TopBar 1.0 TopBar.qml
+PtzPad 1.0 PtzPad.qml
+LensRow 1.0 LensRow.qml
+Timeline 1.0 Timeline.qml
+Toast 1.0 Toast.qml
+Icon 1.0 Icon.qml
+DateField 1.0 DateField.qml
+Joystick 1.0 Joystick.qml
+WallView 1.0 WallView.qml
+LoginPage 1.0 LoginPage.qml

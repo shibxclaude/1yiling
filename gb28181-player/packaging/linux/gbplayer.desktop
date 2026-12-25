@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=视频播放器
+Comment=查看实时视频和录像
+Exec=gbplayer
+Icon=gbplayer
+Terminal=false
+Categories=AudioVideo;Video;
