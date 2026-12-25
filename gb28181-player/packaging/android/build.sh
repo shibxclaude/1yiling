@@ -2,7 +2,7 @@
 # 构建安卓 arm64 安装包，产物放到 dist/。需要约 10 GB 磁盘。
 # 环境变量：
 #   QT_ANDROID        Qt 5.15 的 android 目录，如 ~/Qt/5.15.2/android
-#   ANDROID_SDK_ROOT  已安装 platforms;android-33、build-tools;33.0.2
+#   ANDROID_SDK_ROOT  已安装 platforms;android-33、build-tools;30.0.3（Qt 5.15 的打包工具不支持 31 以上）
 #   ANDROID_NDK_ROOT  NDK r21e（Qt 5.15 对应的版本）
 #   OPENSSL_ANDROID   OpenSSL 1.1.1 的 arm64-v8a 目录，内含 libssl_1_1.so、libcrypto_1_1.so（可用 github.com/KDAB/android_openssl）
 #   KEYSTORE KEY_ALIAS KEYSTORE_PASS  签名密钥，不要放进仓库；三个都不设时生成调试包
@@ -22,9 +22,10 @@ cp "$src/packaging/android/AndroidManifest.xml" "$res/"; cp "$src/packaging/andr
 libs=$(ls "$build"/ffmpeg/lib/*.so | paste -sd';'); libs="$libs;$OPENSSL_ANDROID/libssl_1_1.so;$OPENSSL_ANDROID/libcrypto_1_1.so"
 cmake -S "$src" -B "$build/obj" -DCMAKE_BUILD_TYPE=Release -DGBPLAYER_TESTS=OFF \
   -DCMAKE_TOOLCHAIN_FILE="$ANDROID_NDK_ROOT/build/cmake/android.toolchain.cmake" -DANDROID_ABI=$abi -DANDROID_PLATFORM=android-24 -DANDROID_STL=c++_shared \
-  -DANDROID_SDK="$ANDROID_SDK_ROOT" -DCMAKE_FIND_ROOT_PATH="$QT_ANDROID" -DCMAKE_PREFIX_PATH="$QT_ANDROID" -DFFMPEG_ROOT="$build/ffmpeg" \
+  -DANDROID_SDK="$ANDROID_SDK_ROOT" -DANDROID_SDK_BUILD_TOOLS_REVISION=30.0.3 -DCMAKE_FIND_ROOT_PATH="$QT_ANDROID" -DCMAKE_PREFIX_PATH="$QT_ANDROID" -DFFMPEG_ROOT="$build/ffmpeg" \
   -DANDROID_PACKAGE_SOURCE_DIR="$res" -DANDROID_EXTRA_LIBS="$libs"
 cmake --build "$build/obj" -j"$(nproc)"
+grep -i "buildtools" "$build/obj/android_deployment_settings.json" || true
 sign=()
 [[ -n ${KEYSTORE:-} ]] && sign=(--release --sign "$KEYSTORE" "${KEY_ALIAS:?}" --storepass "${KEYSTORE_PASS:?}")
 "$QT_ANDROID/bin/androiddeployqt" --input "$build/obj/android_deployment_settings.json" --output "$build/obj/android-build" --android-platform android-33 --gradle "${sign[@]}"

@@ -1,6 +1,13 @@
 # 手动触发：在 GitHub 的 Actions 页面选“播放器安装包”，点 Run workflow。产物在运行结果页下载。
 name: 播放器安装包
-on: workflow_dispatch
+on:
+  workflow_dispatch:
+    inputs:
+      platform:
+        description: 构建哪个平台
+        type: choice
+        options: [all, linux, windows, android]
+        default: all
 permissions:
   contents: read
 defaults:
@@ -8,6 +15,7 @@ defaults:
     working-directory: gb28181-player
 jobs:
   linux:
+    if: inputs.platform == 'all' || inputs.platform == 'linux'
     strategy:
       matrix:
         include:
@@ -21,6 +29,7 @@ jobs:
         with: { name: "linux-${{ matrix.arch }}", path: gb28181-player/dist/*.deb, if-no-files-found: error }
 
   windows:
+    if: inputs.platform == 'all' || inputs.platform == 'windows'
     runs-on: windows-2022
     steps:
       - uses: actions/checkout@v4
@@ -42,6 +51,7 @@ jobs:
         with: { name: windows, path: gb28181-player/dist/*.exe, if-no-files-found: error }
 
   android:
+    if: inputs.platform == 'all' || inputs.platform == 'android'
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
@@ -50,7 +60,8 @@ jobs:
       - uses: jurplel/install-qt-action@v4
         with: { version: 5.15.2, target: android, arch: android }
       - run: |
-          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-33" "build-tools;33.0.2" "ndk;21.4.7075529" >/dev/null
+          # sdkmanager 需要 Java 17，Qt 5.15 的 gradle 需要 Java 11
+          yes | JAVA_HOME=$JAVA_HOME_17_X64 "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-33" "build-tools;30.0.3" "ndk;21.4.7075529" >/dev/null
           git clone --depth 1 -b OpenSSL_1.1.1 https://github.com/KDAB/android_openssl "$RUNNER_TEMP/openssl" || git clone --depth 1 https://github.com/KDAB/android_openssl "$RUNNER_TEMP/openssl"
           ls "$RUNNER_TEMP/openssl"
           ssl=$(dirname "$(find "$RUNNER_TEMP/openssl" -path '*arm64*' -name 'libssl_1_1.so' | grep -v no-asm | head -1)")
