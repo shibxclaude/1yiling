@@ -31,6 +31,8 @@ services:
       SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/yiling?useUnicode=true&characterEncoding=utf8&useSSL=false&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true
       SPRING_DATASOURCE_USERNAME: yiling
       SPRING_DATASOURCE_PASSWORD: yiling123
+      # 在服务器的 .env 文件里设置；不设置则不发企业微信提醒
+      WECOM_WEBHOOK_URL: ${WECOM_WEBHOOK_URL:-}
     depends_on:
       mysql:
         condition: service_healthy

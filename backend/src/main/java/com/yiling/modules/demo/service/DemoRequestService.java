@@ -23,9 +23,11 @@ public class DemoRequestService {
     private static final Pattern PHONE = Pattern.compile("^\\+?[0-9][0-9 \\-]{5,18}[0-9]$");
 
     private final DemoRequestMapper mapper;
+    private final WecomNotifier notifier;
 
-    public DemoRequestService(DemoRequestMapper mapper) {
+    public DemoRequestService(DemoRequestMapper mapper, WecomNotifier notifier) {
         this.mapper = mapper;
+        this.notifier = notifier;
     }
 
     public void submit(DemoSubmitDTO dto, String clientIp) {
@@ -52,6 +54,7 @@ public class DemoRequestService {
         e.setClientIp(clientIp);
         e.setHandleStatus(0);
         mapper.insert(e);
+        notifier.demoRequested(e);
     }
 
     public PageResult<DemoRequest> listPage(DemoRequestDTO q) {
